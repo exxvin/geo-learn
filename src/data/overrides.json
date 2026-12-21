@@ -1,0 +1,5 @@
+[
+  { "shape": "N. Cyprus", "id": null, "reason": "Partially recognised entity, not in master list; drawn as inert background" },
+  { "shape": "Somaliland", "id": null, "reason": "Unrecognised entity, not in master list; drawn as inert background" },
+  { "shape": "Kosovo", "id": null, "reason": "Not marked independent in master list (cca3 UNK); drawn as inert background" }
+]
