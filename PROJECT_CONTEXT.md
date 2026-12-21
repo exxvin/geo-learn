@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: plan v2 approved. Stage 1 complete.
+Status: plan v2 approved. Stages 1 and 2 complete.
 Last updated: 2026-12-21
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
@@ -43,6 +43,7 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 
 - Canonical id is the ISO 3166-1 alpha-3 code (`cca3`).
 - The mledoze/countries list is the master list, restricted to `independent: true` (194 countries). Kosovo, Taiwan, Palestine and Western Sahara are not marked independent there, so they are not quizzed. Shapes are attached to it, never the other way round.
+- Stage 2 joins map features to country records by `feature.properties.id === country.id`. Only matching records with `hasShape: true` are selectable; unmatched shapes are inert grey background.
 
 ### Matching Natural Earth shapes to master countries (build script)
 
@@ -63,6 +64,14 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 - `src/data/world.geo.json`: shapes with `properties: { id }` only (`id: null` for background shapes)
 - `src/data/lookalikes.json`: small, hand-edited list of near-identical flags (see section 5)
 - `data-report.md`: matching results, exclusions, warnings
+
+### Stage 2 map
+
+- `src/core/mapState.js` contains pure country lookup, feature classification, selection state and country info view-model logic.
+- `src/ui/map.js` renders the static GeoJSON with Leaflet. Only a feature joined to a country with `hasShape: true` can be selected; unmatched shapes stay grey and cannot change selection.
+- `src/ui/infoPanel.js` shows the selected country's name, capital (`Unknown` when missing), and local flag when available.
+- Selection is single-country: clicking it again or using `Deselect` clears it. Selecting another country replaces it.
+- The map uses no tiles or data requests. Countries without shapes remain in the country data and are not drawn.
 
 ### Eligibility (missing data is excluded, never guessed)
 
@@ -137,8 +146,9 @@ geo-learn/
   data-report.md                (generated)
   src/
     data/   (generated) countries.json, world.geo.json, overrides.json, lookalikes.json, SOURCES.md
-    core/   countries.js (load + eligibility), quiz.js, leitner.js, scoring.js, storage.js
-    ui/     map.js, quizView.js, progressView.js
+    core/   mapState.js, countries.js (load + eligibility), quiz.js, leitner.js, scoring.js, storage.js
+    ui/     map.js, infoPanel.js, quizView.js, progressView.js
+    style.css
     main.js
   tests/    leitner, quiz, scoring, storage
 ```
@@ -156,7 +166,7 @@ geo-learn/
 | # | Stage | Estimate |
 |---|---|---|
 | 1 | Scaffold, data build script, matching report, `SOURCES.md` | DONE |
-| 2 | Interactive map with country info panel | ~20 min |
+| 2 | Interactive map with country info panel | DONE |
 | 3 | Quiz generation, scoring, tests, then quiz UI | ~45 min |
 | 4 | Leitner modes, storage with recovery, tests, progress screen, styling | ~55 min |
 | 5 | README, error handling pass, final check | ~15 min |

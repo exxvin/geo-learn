@@ -1,6 +1,6 @@
 # PROGRESS.md: Geo Learn
 
-Current state: **Stage 1 complete. Waiting for OK to start Stage 2 (map).**
+Current state: **Stage 2 complete. Waiting for OK to start Stage 3 (quiz generation).**
 Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 
 ## Checklist
@@ -10,7 +10,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - [x] Clarifications 1 to 4 folded into the design (2026-12-21)
 - [x] Final plan approval
 - [x] Stage 1: scaffold, data build script, matching report, SOURCES.md (5 data tests pass, Vite build OK)
-- [ ] Stage 2: interactive map and country info panel
+- [x] Stage 2: interactive map and country info panel (165 selectable features, 12 inert unsupported shapes)
 - [ ] Stage 3: quiz generation, scoring, tests, quiz UI
 - [ ] Stage 4: Leitner modes, storage with recovery, tests, progress screen, styling
 - [ ] Stage 5: README, error handling pass, final check
@@ -31,12 +31,20 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-21 | Used mledoze/countries directly instead of the REST Countries API (same data, works offline). Licence is ODbL, confirmed | Offline build and a verified licence |
 | 2026-12-21 | Non-independent shapes (Greenland, Antarctica, etc.) are kept as inert background with `id: null` | Avoids holes in the map |
 | 2026-12-21 | Added `core/countries.js`, `overrides.json`, `lookalikes.json`, `SOURCES.md` and `tests/storage.test.js` | Required by the clarifications |
+| 2026-12-21 | Stage 2 map uses static local data, supports one selected country, and leaves unmatched shapes inert | No network requests or data changes |
 
 ## Stage 1 results
 
 - 194 countries, 165 with shapes, 29 without (listed in `data-report.md`).
 - 3 overrides, 0 unresolved, 0 conflicts. France and Norway matched through `ISO_A3_EH`, no hand mapping.
 - All 194 have flag files.
+
+## Stage 2 results
+
+- 177 map features: 165 selectable countries and 12 unsupported shapes.
+- Country selection can be toggled off, switched, or cleared from the info panel.
+- The panel shows country name, capital fallback, and an available local flag; no map tiles or network data are used.
+- Verification: 11 Vitest tests pass, `npm run build` succeeds, and browser checks confirmed selection, switching, unsupported-shape clicks, and deselection.
 
 ## Plan changes from v1
 

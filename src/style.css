@@ -1,0 +1,76 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #202b33;
+  font-family: system-ui, sans-serif;
+}
+
+#app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 1rem;
+  align-items: start;
+}
+
+#map {
+  width: 100%;
+  min-height: 420px;
+  background: #f3f6f7;
+}
+
+#country-panel {
+  min-height: 100px;
+  padding: 1rem;
+  border: 1px solid #d5dce1;
+  background: #fff;
+}
+
+#country-panel[hidden] {
+  display: none;
+}
+
+#country-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+#country-panel p {
+  margin: 0 0 0.75rem;
+}
+
+.country-flag {
+  display: block;
+  width: 120px;
+  height: auto;
+  margin-bottom: 0.75rem;
+  border: 1px solid #d5dce1;
+}
+
+button {
+  padding: 0.4rem 0.7rem;
+  font: inherit;
+}
+
+@media (max-width: 700px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  #map {
+    min-height: 340px;
+  }
+}
