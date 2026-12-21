@@ -1,6 +1,6 @@
 # PROGRESS.md: Geo Learn
 
-Current state: **Stage 2 complete. Waiting for OK to start Stage 3 (quiz generation).**
+Current state: **Stage 3 country-identification quiz complete. Waiting for OK before further work.**
 Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 
 ## Checklist
@@ -11,7 +11,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - [x] Final plan approval
 - [x] Stage 1: scaffold, data build script, matching report, SOURCES.md (5 data tests pass, Vite build OK)
 - [x] Stage 2: interactive map and country info panel (165 selectable features, 12 inert unsupported shapes)
-- [ ] Stage 3: quiz generation, scoring, tests, quiz UI
+- [x] Stage 3: country-identification quiz, round logic, tests and quiz UI
 - [ ] Stage 4: Leitner modes, storage with recovery, tests, progress screen, styling
 - [ ] Stage 5: README, error handling pass, final check
 
@@ -32,6 +32,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-21 | Non-independent shapes (Greenland, Antarctica, etc.) are kept as inert background with `id: null` | Avoids holes in the map |
 | 2026-12-21 | Added `core/countries.js`, `overrides.json`, `lookalikes.json`, `SOURCES.md` and `tests/storage.test.js` | Required by the clarifications |
 | 2026-12-21 | Stage 2 map uses static local data, supports one selected country, and leaves unmatched shapes inert | No network requests or data changes |
+| 2026-12-21 | Stage 3 adds a 10-question click-the-country quiz with one attempt per question and in-memory scoring | Reuses the existing classified Leaflet map; quiz logic stays pure |
 
 ## Stage 1 results
 
@@ -45,6 +46,13 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - Country selection can be toggled off, switched, or cleared from the info panel.
 - The panel shows country name, capital fallback, and an available local flag; no map tiles or network data are used.
 - Verification: 11 Vitest tests pass, `npm run build` succeeds, and browser checks confirmed selection, switching, unsupported-shape clicks, and deselection.
+
+## Stage 3 results
+
+- Quiz rounds draw 10 unique ids from the 165 selectable countries; smaller eligible sets are supported by the pure round logic.
+- Correct answers score 1 point. Wrong answers and skips reveal the correct country without adding a point.
+- Verification: 19 Vitest tests pass, `npm run build` succeeds, and browser checks covered correct/wrong answers, skip, grey-shape clicks, round finish, replay, exit, and Explore selection.
+- Capital and flag quiz modes, persistence, spaced repetition and high scores remain planned; they were not part of this stage's implementation.
 
 ## Plan changes from v1
 

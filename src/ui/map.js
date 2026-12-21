@@ -26,9 +26,27 @@ const STYLES = {
     fillColor: '#73a6c8',
     fillOpacity: 1,
   },
+  quizNeutral: {
+    color: '#66727d',
+    weight: 0.7,
+    fillColor: '#e4e6e8',
+    fillOpacity: 1,
+  },
+  quizCorrect: {
+    color: '#28623e',
+    weight: 1.5,
+    fillColor: '#79c28e',
+    fillOpacity: 1,
+  },
+  quizWrong: {
+    color: '#793333',
+    weight: 1.5,
+    fillColor: '#df8585',
+    fillOpacity: 1,
+  },
 };
 
-export function createWorldMap(container, geoData, countries, onSelectionChange) {
+export function createWorldMap(container, geoData, countries, onSelectionChange, onQuizCountryClick) {
   const countryLookup = buildCountryLookup(countries);
   const classified = classifyFeatures(geoData.features, countryLookup);
   const classificationById = new Map(
@@ -39,12 +57,23 @@ export function createWorldMap(container, geoData, countries, onSelectionChange)
     .map(({ country }) => country);
   const selectableIds = selectableCountries.map((country) => country.id);
   const selection = createSelectionState(selectableIds);
-const map = L.map(container, { doubleClickZoom: false }).setView([20, 0], 2);
+  let mode = 'explore';
+  let quizView = null;
+  const map = L.map(container, { doubleClickZoom: false }).setView([20, 0], 2);
 
   const featureStyle = (feature) => {
     const id = feature.properties.id;
+    if (classificationById.get(id) !== 'selectable') return STYLES.unsupported;
+
+    if (mode === 'quiz') {
+      const answer = quizView?.answer;
+      if (answer?.correctId === id) return STYLES.quizCorrect;
+      if (answer?.clickedId === id) return STYLES.quizWrong;
+      return STYLES.quizNeutral;
+    }
+
     if (id !== null && id !== undefined && selection.selectedId === id) return STYLES.selected;
-    return classificationById.get(id) === 'selectable' ? STYLES.selectable : STYLES.unsupported;
+    return STYLES.selectable;
   };
 
   const layer = L.geoJSON(geoData, {
@@ -57,12 +86,19 @@ const map = L.map(container, { doubleClickZoom: false }).setView([20, 0], 2);
 
       featureLayer.on({
         mouseover() {
-          if (selection.selectedId !== feature.properties.id) featureLayer.setStyle(STYLES.hover);
+          if (mode === 'explore' && selection.selectedId !== feature.properties.id) {
+            featureLayer.setStyle(STYLES.hover);
+          }
         },
         mouseout() {
           featureLayer.setStyle(featureStyle(feature));
         },
         click() {
+          if (mode === 'quiz') {
+            if (quizView?.status === 'question') onQuizCountryClick(feature.properties.id);
+            return;
+          }
+
           const selectedId = selection.toggle(feature.properties.id);
           layer.setStyle(featureStyle);
           onSelectionChange(selectedId ? countryLookup.get(selectedId) : null);
@@ -72,6 +108,20 @@ const map = L.map(container, { doubleClickZoom: false }).setView([20, 0], 2);
   }).addTo(map);
 
   return {
+    getSelectableCountries() {
+      return [...selectableCountries];
+    },
+    setMode(nextMode) {
+      mode = nextMode;
+      quizView = null;
+      selection.clear();
+      layer.setStyle(featureStyle);
+      onSelectionChange(null);
+    },
+    setQuizView(view) {
+      quizView = view;
+      layer.setStyle(featureStyle);
+    },
     clearSelection() {
       selection.clear();
       layer.setStyle(featureStyle);

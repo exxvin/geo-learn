@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: plan v2 approved. Stages 1 and 2 complete.
+Status: plan v2 approved. Stages 1, 2 and the Stage 3 country-identification quiz are complete.
 Last updated: 2026-12-21
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
@@ -25,6 +25,8 @@ Out: regions, adaptive difficulty, leaderboards, accounts, cloud sync.
 | `flag` | "Which flag belongs to {country}?" | pick 1 of 4 flags |
 
 A "card" is one `(type, countryId)` pair, for example `capital:BRA`. Each type keeps its own history. Knowing a flag says nothing about knowing the capital.
+
+The current quiz UI implements the country-identification type only. Capital and flag quizzes remain planned.
 
 ## 4. Geographic data
 
@@ -73,6 +75,14 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 - Selection is single-country: clicking it again or using `Deselect` clears it. Selecting another country replaces it.
 - The map uses no tiles or data requests. Countries without shapes remain in the country data and are not drawn.
 
+### Stage 3 country quiz
+
+- Explore remains the default mode. `Start quiz` starts a random round of 10 unique selectable countries; `Exit quiz` returns to Explore and clears selection.
+- Quiz state and round logic are pure functions in `src/core/quiz.js`; `src/ui/quizView.js` renders the prompt, feedback and controls.
+- Each question accepts one selectable-country click or a skip. Unsupported shapes do not consume the attempt. Correct answers add 1 point; wrong answers and skips add 0.
+- Answer feedback highlights the correct shape green and a wrong clicked shape red. Map names/tooltips are not shown during the quiz, and map clicks are ignored after answering.
+- Scores are in-memory for the round only. There is no persistence, spaced repetition, high score, or capital/flag quiz UI yet.
+
 ### Eligibility (missing data is excluded, never guessed)
 
 - `country`: needs `hasShape`
@@ -115,9 +125,9 @@ Rules:
 
 ## 7. Scoring
 
-- 10 points per correct answer, so a full round is worth 100.
-- High score is the best round per quiz type. Only full 10-question rounds qualify.
-- Both modes update card history. Both count for high scores.
+- The current country quiz awards 1 point per correct answer; a full round is scored out of 10.
+- Scores are not persisted and there are no high scores yet.
+- Planned for later quiz types: best round per type, with only full 10-question rounds qualifying.
 
 ## 8. Persistence and recovery
 
@@ -156,6 +166,7 @@ geo-learn/
 ## 10. Tests (Vitest)
 
 - `data` (done in Stage 1): unique ids, shapes match `hasShape`, tricky countries matched, flag files exist.
+- `quiz` (Stage 3): unique eligible questions, answer/skip handling, scoring, progression, finish and replay.
 - `leitner`: first answer, promotion, reset, box 5 cap, due selection, per-type separation, date handling.
 - `quiz`: no duplicate cards in a round, options unique, correct answer exactly once, lookalike exclusion, ineligible countries excluded, short round when data is thin.
 - `scoring`: points, high-score rules.
@@ -167,7 +178,7 @@ geo-learn/
 |---|---|---|
 | 1 | Scaffold, data build script, matching report, `SOURCES.md` | DONE |
 | 2 | Interactive map with country info panel | DONE |
-| 3 | Quiz generation, scoring, tests, then quiz UI | ~45 min |
+| 3 | Country-identification quiz, round logic, tests and UI | DONE |
 | 4 | Leitner modes, storage with recovery, tests, progress screen, styling | ~55 min |
 | 5 | README, error handling pass, final check | ~15 min |
 

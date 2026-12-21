@@ -19,6 +19,30 @@ h1 {
   font-size: 1.5rem;
 }
 
+.quiz-controls {
+  margin-bottom: 1rem;
+}
+
+#quiz-panel {
+  padding: 0.75rem;
+  border: 1px solid #d5dce1;
+  background: #fff;
+}
+
+#quiz-panel[hidden],
+#quiz-question[hidden],
+#quiz-finished[hidden] {
+  display: none;
+}
+
+#quiz-panel p {
+  margin: 0 0 0.5rem;
+}
+
+.quiz-prompt {
+  font-weight: 600;
+}
+
 .map-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;

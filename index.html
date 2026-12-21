@@ -8,6 +8,25 @@
   <body>
     <main id="app">
       <h1>Geo Learn</h1>
+      <div class="quiz-controls">
+        <button id="start-quiz" type="button">Start quiz</button>
+        <section id="quiz-panel" aria-live="polite" hidden>
+          <div id="quiz-question">
+            <p id="quiz-prompt" class="quiz-prompt"></p>
+            <p id="quiz-progress"></p>
+            <p id="quiz-score"></p>
+            <p id="quiz-feedback" role="status"></p>
+            <button id="quiz-skip" type="button">Skip</button>
+            <button id="quiz-next" type="button" hidden>Next</button>
+          </div>
+          <div id="quiz-finished" hidden>
+            <h2>Round complete</h2>
+            <p id="quiz-final-score"></p>
+            <button id="quiz-play-again" type="button">Play again</button>
+          </div>
+          <button id="quiz-exit" type="button">Exit quiz</button>
+        </section>
+      </div>
       <div class="map-layout">
         <div id="map" aria-label="Interactive world map"></div>
         <aside id="country-panel" aria-live="polite" hidden></aside>
