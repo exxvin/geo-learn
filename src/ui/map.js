@@ -39,7 +39,7 @@ export function createWorldMap(container, geoData, countries, onSelectionChange)
     .map(({ country }) => country);
   const selectableIds = selectableCountries.map((country) => country.id);
   const selection = createSelectionState(selectableIds);
-  const map = L.map(container).setView([20, 0], 2);
+const map = L.map(container, { doubleClickZoom: false }).setView([20, 0], 2);
 
   const featureStyle = (feature) => {
     const id = feature.properties.id;
