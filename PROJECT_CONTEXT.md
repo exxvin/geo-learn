@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: Stages 1-6 are complete, including persistence, spaced repetition, high scores and the progress view.
+Status: Stages 1-7 are implemented; Stage 7 is awaiting approval.
 Last updated: 2026-12-22
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
@@ -76,7 +76,7 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 
 ### Stage 3 country quiz
 
-- Explore remains the default mode. `Start quiz` opens the Learn/Review picker for Click, Capital and Flag; `Exit quiz` returns to Explore and clears selection.
+- Explore remains the default mode. The persistent top navigation opens Explore, the Learn/Review picker for Click, Capital and Flag, or Progress. `Exit quiz` returns to Explore and clears selection.
 - Quiz state and round logic are pure functions in `src/core/quiz.js`; `src/ui/quizView.js` renders the prompt, feedback and controls.
 - Each question accepts one selectable-country click or a skip. Unsupported shapes do not consume the attempt. Correct answers add 1 point; wrong answers and skips add 0.
 - Answer feedback highlights the correct shape green and a wrong clicked shape red. Map names/tooltips are not shown during the quiz, and map clicks are ignored after answering.
@@ -183,12 +183,27 @@ Planned file: `README.md` for Stage 8.
 | 4 | Capital and flag multiple-choice quizzes on the shared engine | DONE |
 | 5 | Persistence and spaced repetition | DONE |
 | 6 | High scores and progress view | DONE |
-| 7 | App-wide UI/UX refinement, including the Explore map clipping at the bottom | Planned |
+| 7 | App-wide UI/UX refinement, including the Explore map clipping at the bottom | Implemented; awaiting approval |
 | 8 | README, error-handling pass, final check, last-good auto-restore, raw corrupted-data download | Planned |
 
 Each stage ends runnable, and I stop for approval before the next.
 
-## 12. Skills
+## 12. Stage 7 UI/UX refinement
+
+- Light and dark themes follow `prefers-color-scheme`; there is no toggle and no theme value is saved. System fonts and CSS variables on `:root` define every UI and map color, with a matching dark override. Panels and top bar use the panel surface color; no pure-white or pure-black surfaces are used.
+- Theme changes restyle Leaflet shapes from the CSS variables without recreating the map or changing its selection, quiz feedback, zoom or pan. Map correct/wrong shapes use the selected-border color at weight 2. The dark country-border shade is adjusted from `#8796a8` to `#a8b7c8` to meet the 3:1 border-contrast target against hover land.
+- No UI or map animations.
+- A slim top bar keeps Geo Learn, Explore, Quiz and Progress available. Its title and navigation buttons align within consistent horizontal padding on desktop and narrow screens. The active view is exposed with `aria-current`; storage warnings remain below the bar.
+- Explore always reserves the country-info column and shows a selection prompt when empty. Quiz picker, Progress and end screens hide the map; the Click question strip sits above the map and has no side column.
+- Entering Quiz or Progress from Explore preserves the current selection. Leaving a live or finished quiz through navigation behaves like Exit quiz: it clears the selection and does not record an unfinished high score. Answered cards remain saved.
+- The desktop shell uses the viewport height and gives the map the remaining space, with a 320px minimum. At widths of 700px or less, navigation and content wrap into one column and the map remains at least 320px tall.
+- Leaflet fits bounds near latitude -58 to 84 and longitude -180 to 180, uses `zoomSnap: 0.25` and permits zooming out to 0. A `ResizeObserver` invalidates the map and only refits after a size change if the user has not panned or zoomed since the last fit. It refits when returning to Explore from a quiz and when a Click round starts, not between questions.
+- Quiz cards label type and Learn/Review mode. Multiple-choice feedback marks the correct and incorrect choices; Progress uses per-type cards with a CSS progress bar and labeled Leitner counts.
+- Stage 7 changes presentation only; `src/core/`, data, storage format, scheduling and scoring remain unchanged.
+- Stage 7 acceptance includes testing both OS themes on every screen and state, changing theme while a country is selected, during a question and after an answer, checking text/border/focus contrast, and rechecking the 375px layout.
+- Verification: all 44 tests and the production build pass. Browser checks covered 1440x900, 1280x720, 768x900 and 375x812, the requested quiz/navigation flows, map interactions and keyboard focus. Both themes were checked across screens and states, including in-place theme changes with selection, during a question, after an answer, and after map zoom/pan. Measured minimum contrast was 5.52:1 for text, 3.44:1 for map borders and 7.34:1 for focus rings. Storage was restored after testing.
+
+## 13. Skills
 
 - ponytail (full) and i-have-adhd: active throughout.
 - ui-ux-pro-max: Stage 4 interface work.

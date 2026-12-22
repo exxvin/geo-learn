@@ -1,33 +1,47 @@
 const BOXES = [1, 2, 3, 4, 5];
 
-function createCell(tagName, text) {
-  const cell = document.createElement(tagName);
-  cell.textContent = text;
-  return cell;
+function createElement(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
 
 export function renderProgressView(container, rows) {
-  const table = document.createElement('table');
-  const head = document.createElement('thead');
-  const headerRow = document.createElement('tr');
-  for (const label of ['Type', 'Best', 'Learned / eligible', 'Due today', ...BOXES.map((box) => `Box ${box}`)]) {
-    headerRow.append(createCell('th', label));
-  }
-  head.append(headerRow);
-
-  const body = document.createElement('tbody');
-  for (const row of rows) {
-    const tableRow = document.createElement('tr');
-    tableRow.append(createCell('th', row.type));
-    tableRow.append(
-      createCell('td', row.best === null ? 'none yet' : `${row.best.score} / 10`),
+  const cards = rows.map((row) => {
+    const card = createElement('article', 'progress-card');
+    const heading = createElement('h3', '', row.type);
+    const best = createElement(
+      'p',
+      '',
+      `Best: ${row.best === null ? 'none yet' : `${row.best.score} / 10`}`,
     );
-    tableRow.append(createCell('td', `${row.learned} / ${row.eligible}`));
-    tableRow.append(createCell('td', String(row.due)));
-    for (const box of BOXES) tableRow.append(createCell('td', String(row.boxes[box])));
-    body.append(tableRow);
-  }
+    const learned = createElement('p', '', `Learned: ${row.learned} / ${row.eligible}`);
+    const meter = createElement('div', 'progress-meter');
+    const fill = createElement('div', 'progress-meter-fill');
+    const ratio = row.eligible ? (row.learned / row.eligible) * 100 : 0;
+    meter.setAttribute('role', 'progressbar');
+    meter.setAttribute('aria-valuemin', '0');
+    meter.setAttribute('aria-valuemax', String(row.eligible));
+    meter.setAttribute('aria-valuenow', String(row.learned));
+    meter.setAttribute('aria-label', `${row.learned} of ${row.eligible} cards learned`);
+    fill.style.width = `${ratio}%`;
+    meter.append(fill);
 
-  table.append(head, body);
-  container.replaceChildren(table);
+    const due = createElement('p', '', `Due today: ${row.due}`);
+    const boxes = createElement('ul', 'box-counts');
+    for (const box of BOXES) {
+      const item = createElement('li');
+      item.append(
+        createElement('strong', '', String(row.boxes[box])),
+        createElement('span', '', `Box ${box}`),
+      );
+      boxes.append(item);
+    }
+
+    card.append(heading, best, learned, meter, due, boxes);
+    return card;
+  });
+
+  container.replaceChildren(...cards);
 }

@@ -1,6 +1,6 @@
 # PROGRESS.md: Geo Learn
 
-Current state: **Stage 6 high scores and progress view complete.**
+Current state: **Stage 7 UI/UX refinement implemented and awaiting approval.**
 Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 
 ## Checklist
@@ -15,7 +15,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - [x] Stage 4: capital and flag multiple-choice quizzes on the shared engine (26 tests pass, Vite build OK)
 - [x] Stage 5: persistence and spaced repetition
 - [x] Stage 6: high scores and progress view
-- [ ] Stage 7: app-wide UI/UX refinement, including the Explore map clipping at the bottom
+- [x] Stage 7: app-wide UI/UX refinement, including OS theme support (implemented and awaiting approval; theme acceptance passed)
 - [ ] Stage 8: README, error-handling pass, final check, last-good auto-restore and raw corrupted-data download
 
 ## Decision log
@@ -37,7 +37,10 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-21 | Stage 2 map uses static local data, supports one selected country, and leaves unmatched shapes inert | No network requests or data changes |
 | 2026-12-21 | Stage 3 adds a 10-question click-the-country quiz with one attempt per question and in-memory scoring | Reuses the existing classified Leaflet map; quiz logic stays pure |
 | 2026-12-22 | Stage 4 adds capital and flag quizzes to the shared quiz flow, with region-aware unique choices and no map-shape eligibility requirement | Keep scoring and navigation consistent while using the full country dataset |
-| 2026-12-22 | Persist only a per-type best from finished ten-question rounds; summarize card boxes and due counts in a separate home-screen Progress panel | Keep progress visible without adding a history view |
+| 2026-12-22 | Persist only a per-type best from finished ten-question rounds; summarize card boxes and due counts in a separate Progress view | Keep progress visible without adding a history view |
+| 2026-12-22 | Stage 7 uses light/dark system themes through `prefers-color-scheme` without a toggle or saved preference, plus a persistent Explore/Quiz/Progress bar, stable map/info columns, centered quiz/progress cards, and responsive single-column layouts at 700px and below | Improve navigation and fit without changing core behavior or stored data |
+| 2026-12-22 | Stage 7 acceptance includes both themes on every screen/state and switching themes while selected, mid-question, and after answering; recheck 375px layout and contrast | Catch theme-specific state, contrast and responsive regressions |
+| 2026-12-22 | Fit world bounds with Leaflet `fitBounds`, `zoomSnap: 0.25` and `minZoom: 0`; observe map resizes and refit only when the user has not moved the map | Keep the full world visible without resetting user map movement |
 
 ## Stage 1 results
 
@@ -79,8 +82,19 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 
 - Added pure per-type high-score qualification. Only finished ten-question rounds qualify; a first score of zero is retained and ties/lower scores do not replace a best.
 - High-score entries are validated with cards during storage load; invalid known entries are dropped and included in the storage warning count, while unknown keys are preserved.
-- The end screen shows the saved best and indicates a new best. The home-screen Progress panel summarizes best, learned/eligible, due, and box 1-5 counts for each type.
-- Verification: 44 Vitest tests pass and `npm run build` succeeds. Browser checks confirmed the three-row progress panel, button visibility while open/in the picker/in a quiz, its recalculated card breakdown, and a qualifying zero-score round saving and displaying a new best. Browser-test storage was restored afterward.
+- The end screen shows the saved best and indicates a new best. The Progress view summarizes best, learned/eligible, due, and box 1-5 counts for each type.
+- Verification at Stage 6: 44 Vitest tests passed and `npm run build` succeeded; browser checks confirmed progress recalculation and high-score behavior.
+
+## Stage 7 results
+
+- Implemented the OS-themed responsive shell, horizontally padded top navigation, always-present Explore info column, centered picker/progress/end screens, compact Click quiz strip, answer focus/marks, and per-type progress cards.
+- Themes use system fonts and CSS variables for colors, spacing and radius, with no toggle, saved theme or animations.
+- Added map bounds fitting, zoom snapping, resize observation and user movement tracking. Selection persists when opening the picker or Progress from Explore; leaving a quiz clears selection without recording a high score for an unfinished round.
+- Stage 7 changes presentation only; core logic, country data, localStorage format, scheduling and scoring were not changed.
+- Verification: all 44 Vitest tests pass and `npm run build` succeeds. Browser checks covered Explore at 1440x900, 1280x720, 768x900 and 375x812; map selection, deselection, hover, zoom and resize; Learn/Review for all quiz types; end/replay/exit, mid-round navigation, Progress and keyboard focus. Explore and Click quiz had no desktop page scroll; the Click strip kept its height when answered. The original `geolearn:v1` value (absent) was restored after browser checks.
+- Theme acceptance: passed in light and dark across Explore, picker, all three quiz types (question, answered and end states), and Progress. In-place theme changes preserved selection and map zoom/pan; the matching map fill restyled correctly. The browser emulator did not emit media-query change events, so the theme-change event was dispatched after emulation to verify the app listener.
+- Contrast checks passed: minimum text contrast 5.52:1, country-border contrast 3.44:1, and focus-ring contrast 7.34:1. The dark country-border shade was adjusted from `#8796a8` to `#a8b7c8` to meet the 3:1 border target.
+- The 375px layout was rechecked with no horizontal scrolling. The original `geolearn:v1` value was restored after theme checks.
 
 ## Plan changes from v1
 

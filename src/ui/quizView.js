@@ -2,6 +2,23 @@ import { loadFlagAsset } from './flagAssets.js';
 
 let renderGeneration = 0;
 
+const TYPE_LABELS = {
+  click: 'Click',
+  capital: 'Capital',
+  flag: 'Flag',
+};
+
+const STUDY_MODE_LABELS = {
+  learn: 'Learn',
+  review: 'Review',
+};
+
+function getContextLabel(view) {
+  const type = TYPE_LABELS[view.mode] || 'Quiz';
+  const studyMode = STUDY_MODE_LABELS[view.studyMode] || '';
+  return studyMode ? `${type} · ${studyMode}` : type;
+}
+
 export function renderQuizView(elements, view, countryLookup, onChoice) {
   const generation = ++renderGeneration;
   elements.question.hidden = view.finished;
@@ -10,6 +27,8 @@ export function renderQuizView(elements, view, countryLookup, onChoice) {
   elements.media.hidden = true;
   elements.choices.replaceChildren();
   elements.choices.hidden = true;
+  elements.context.textContent = getContextLabel(view);
+  elements.finishedContext.textContent = getContextLabel(view);
 
   if (view.finished) {
     elements.finalScore.textContent = `Score: ${view.score} / ${view.total}`;
@@ -55,13 +74,16 @@ export function renderQuizView(elements, view, countryLookup, onChoice) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'quiz-choice';
-      button.textContent = choice.text;
-      button.disabled = answered;
+      let mark = '';
       if (answered && choice.id === view.answer.correctId) {
         button.classList.add('quiz-choice-correct');
+        mark = '✓ ';
       } else if (answered && choice.id === view.answer.clickedId) {
         button.classList.add('quiz-choice-wrong');
+        mark = '✗ ';
       }
+      button.textContent = `${mark}${choice.text}`;
+      button.disabled = answered;
       button.addEventListener('click', () => onChoice(choice.id));
       elements.choices.append(button);
     }
@@ -71,6 +93,7 @@ export function renderQuizView(elements, view, countryLookup, onChoice) {
   elements.next.hidden = !answered;
   elements.next.textContent = view.questionNumber === view.total ? 'Finish' : 'Next';
 
+  elements.feedback.className = 'quiz-feedback';
   if (!answered) {
     elements.feedback.textContent = '';
   } else if (view.answer.skipped) {
@@ -79,14 +102,17 @@ export function renderQuizView(elements, view, countryLookup, onChoice) {
       mode,
       countryLookup,
     )}`;
+    elements.feedback.classList.add('quiz-feedback-wrong');
   } else if (view.answer.correct) {
     elements.feedback.textContent = 'Correct';
+    elements.feedback.classList.add('quiz-feedback-correct');
   } else {
     elements.feedback.textContent = `Incorrect. Correct answer: ${getAnswerText(
       view.answer.correctId,
       mode,
       countryLookup,
     )}`;
+    elements.feedback.classList.add('quiz-feedback-wrong');
   }
 }
 
