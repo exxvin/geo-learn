@@ -58,17 +58,26 @@ describe('progress storage', () => {
           'click:BAD': { ...validCard, box: 6 },
           invalid: validCard,
         },
-        highScores: { legacy: { score: 10 } },
+        highScores: {
+          click: { score: 9, date: '2024-01-01' },
+          capital: { score: 11, date: '2024-01-01' },
+          flag: { score: 3, date: '2024-02-30' },
+          legacy: { score: 10 },
+        },
       }),
     );
     const store = createProgressStore(storage);
 
     expect(store.state.cards).toEqual({ 'mystery:UNKNOWN': validCard });
-    expect(store.state.highScores).toEqual({ legacy: { score: 10 } });
-    expect(store.warning).toContain('2 invalid saved cards dropped');
+    expect(store.state.highScores).toEqual({
+      click: { score: 9, date: '2024-01-01' },
+      legacy: { score: 10 },
+    });
+    expect(store.warning).toContain('4 invalid saved entries dropped');
 
     store.save({ ...store.state, cards: { ...store.state.cards, 'flag:FRA': validCard } });
     expect(JSON.parse(storage.values.get(STORAGE_KEY)).highScores).toEqual({
+      click: { score: 9, date: '2024-01-01' },
       legacy: { score: 10 },
     });
   });

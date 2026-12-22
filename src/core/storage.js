@@ -38,6 +38,18 @@ function isValidCard(key, card) {
   );
 }
 
+const QUIZ_TYPES = new Set(['click', 'capital', 'flag']);
+
+function isValidHighScore(highScore) {
+  return (
+    isObject(highScore) &&
+    Number.isInteger(highScore.score) &&
+    highScore.score >= 0 &&
+    highScore.score <= 10 &&
+    isValidDate(highScore.date)
+  );
+}
+
 function getCorruptBackups(storage) {
   const backups = [];
   for (let index = 0; index < storage.length; index += 1) {
@@ -160,7 +172,16 @@ export function createProgressStore(storage, timestamp = () => Date.now()) {
     if (isValidCard(key, card)) validCards[key] = card;
     else droppedCount += 1;
   }
-  state = { version: 1, cards: validCards, highScores: parsed.highScores };
-  if (droppedCount) warning = `${droppedCount} invalid saved card${droppedCount === 1 ? '' : 's'} dropped.`;
+  const validHighScores = { ...parsed.highScores };
+  for (const [type, highScore] of Object.entries(parsed.highScores)) {
+    if (QUIZ_TYPES.has(type) && !isValidHighScore(highScore)) {
+      delete validHighScores[type];
+      droppedCount += 1;
+    }
+  }
+  state = { version: 1, cards: validCards, highScores: validHighScores };
+  if (droppedCount) {
+    warning = `${droppedCount} invalid saved entr${droppedCount === 1 ? 'y' : 'ies'} dropped.`;
+  }
   return { get state() { return state; }, get warning() { return warning; }, save };
 }

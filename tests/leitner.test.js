@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCardCounts, recordAnswer, selectTargets } from '../src/core/leitner.js';
+import { getBoxCounts, getCardCounts, recordAnswer, selectTargets } from '../src/core/leitner.js';
 
 const countries = Array.from({ length: 12 }, (_, index) => ({ id: `C${index}` }));
 
@@ -80,5 +80,23 @@ describe('Leitner cards', () => {
     expect(recordAnswer({}, 'click', 'AAA', false, '2024-02-28')['click:AAA'].due).toBe(
       '2024-02-29',
     );
+  });
+
+  it('counts only eligible cards in boxes of the requested type', () => {
+    const eligible = [{ id: 'AAA' }, { id: 'BBB' }, { id: 'CCC' }];
+    const cards = {
+      'click:AAA': { box: 2 },
+      'click:BBB': { box: 1 },
+      'click:OUTSIDE': { box: 3 },
+      'flag:CCC': { box: 5 },
+    };
+
+    expect(getBoxCounts('click', eligible, cards)).toEqual({
+      1: 1,
+      2: 1,
+      3: 0,
+      4: 0,
+      5: 0,
+    });
   });
 });

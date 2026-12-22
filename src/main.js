@@ -12,11 +12,13 @@ import {
   skip as skipQuestion,
   submitAnswer,
 } from './core/quiz.js';
-import { getCardCounts, recordAnswer, selectTargets } from './core/leitner.js';
+import { getBoxCounts, getCardCounts, recordAnswer, selectTargets } from './core/leitner.js';
+import { recordHighScore } from './core/scoring.js';
 import { createProgressStore } from './core/storage.js';
 import { renderInfoPanel } from './ui/infoPanel.js';
 import { hasFlagAsset } from './ui/flagAssets.js';
 import { createWorldMap } from './ui/map.js';
+import { renderProgressView } from './ui/progressView.js';
 import { renderQuizView } from './ui/quizView.js';
 
 const QUIZ_SIZE = 10;
@@ -24,6 +26,9 @@ const countryLookup = buildCountryLookup(countries);
 const countryPanel = document.getElementById('country-panel');
 const mapContainer = document.getElementById('map');
 const startQuizButton = document.getElementById('start-quiz');
+const progressButton = document.getElementById('open-progress');
+const progressPanel = document.getElementById('progress-panel');
+const progressContent = document.getElementById('progress-content');
 const modeSelect = document.getElementById('quiz-mode-select');
 const quizPanel = document.getElementById('quiz-panel');
 const progressWarning = document.getElementById('progress-warning');
@@ -48,10 +53,13 @@ const quizElements = {
   skip: document.getElementById('quiz-skip'),
   next: document.getElementById('quiz-next'),
   finalScore: document.getElementById('quiz-final-score'),
+  bestScore: document.getElementById('quiz-best-score'),
+  newBest: document.getElementById('quiz-new-best'),
 };
 let quizState = null;
 let activeQuizType = null;
 let activeStudyMode = null;
+let newBestForRound = false;
 
 function getToday() {
   const date = new Date();
@@ -113,6 +121,23 @@ function refreshPickerCounts() {
   }
 }
 
+function refreshProgressView() {
+  const today = getToday();
+  const rows = ['click', 'capital', 'flag'].map((type) => {
+    const eligibleCountries = getEligibleCountriesForType(type);
+    const counts = getCardCounts(type, eligibleCountries, progressStore.state.cards, today);
+    return {
+      type: type[0].toUpperCase() + type.slice(1),
+      best: progressStore.state.highScores[type] || null,
+      learned: eligibleCountries.length - counts.newCount,
+      eligible: eligibleCountries.length,
+      due: counts.dueCount,
+      boxes: getBoxCounts(type, eligibleCountries, progressStore.state.cards),
+    };
+  });
+  renderProgressView(progressContent, rows);
+}
+
 function updateAnswer(nextState) {
   const previousState = quizState;
   if (nextState !== previousState && nextState.status === 'answered') {
@@ -145,7 +170,12 @@ const map = createWorldMap(
 );
 
 function renderQuiz() {
-  const view = selectQuizView(quizState);
+  const best = progressStore.state.highScores[activeQuizType];
+  const view = {
+    ...selectQuizView(quizState),
+    bestScore: best?.score,
+    newBest: newBestForRound,
+  };
   map.setQuizView(view);
   renderQuizView(quizElements, view, countryLookup, (choiceId) => {
     if (!quizState) return;
@@ -166,13 +196,16 @@ function renderQuiz() {
 function startQuiz(type, studyMode) {
   activeQuizType = type;
   activeStudyMode = studyMode;
+  newBestForRound = false;
   quizState = createStudyRound(type, studyMode);
 
   map.setMode('quiz');
   mapContainer.hidden = type !== 'click';
   if (type !== 'click') countryPanel.hidden = true;
+  progressPanel.hidden = true;
   modeSelect.hidden = true;
   startQuizButton.hidden = true;
+  progressButton.hidden = true;
   quizPanel.hidden = false;
   renderQuiz();
 }
@@ -183,12 +216,15 @@ function exitQuiz() {
   mapContainer.hidden = false;
   map.invalidateSize();
   quizPanel.hidden = true;
+  progressPanel.hidden = true;
   modeSelect.hidden = true;
   startQuizButton.hidden = false;
+  progressButton.hidden = false;
 }
 
 startQuizButton.addEventListener('click', () => {
   startQuizButton.hidden = true;
+  progressButton.hidden = true;
   refreshPickerCounts();
   modeSelect.hidden = false;
 });
@@ -200,6 +236,19 @@ modeSelect.querySelectorAll('[data-quiz-type]').forEach((button) => {
 document.getElementById('quiz-cancel').addEventListener('click', () => {
   modeSelect.hidden = true;
   startQuizButton.hidden = false;
+  progressButton.hidden = false;
+});
+progressButton.addEventListener('click', () => {
+  if (!modeSelect.hidden || !quizPanel.hidden) return;
+  refreshProgressView();
+  startQuizButton.hidden = true;
+  progressButton.hidden = true;
+  progressPanel.hidden = false;
+});
+document.getElementById('close-progress').addEventListener('click', () => {
+  progressPanel.hidden = true;
+  startQuizButton.hidden = false;
+  progressButton.hidden = false;
 });
 quizElements.skip.addEventListener('click', () => {
   if (!quizState) return;
@@ -207,11 +256,31 @@ quizElements.skip.addEventListener('click', () => {
 });
 quizElements.next.addEventListener('click', () => {
   if (!quizState) return;
-  quizState = next(quizState);
+  const previousState = quizState;
+  const nextState = next(previousState);
+  if (
+    nextState !== previousState &&
+    previousState.status !== 'finished' &&
+    nextState.status === 'finished'
+  ) {
+    const result = recordHighScore(
+      progressStore.state.highScores,
+      activeQuizType,
+      nextState,
+      getToday(),
+    );
+    newBestForRound = result.newBest;
+    if (result.newBest) {
+      progressStore.save({ ...progressStore.state, highScores: result.highScores });
+      progressWarning.textContent = progressStore.warning;
+    }
+  }
+  quizState = nextState;
   renderQuiz();
 });
 playAgainButton.addEventListener('click', () => {
   if (!quizState) return;
+  newBestForRound = false;
   quizState = createStudyRound(activeQuizType, activeStudyMode);
   renderQuiz();
 });

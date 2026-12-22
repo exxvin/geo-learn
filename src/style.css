@@ -30,6 +30,7 @@ h1 {
 }
 
 #quiz-panel[hidden],
+#progress-panel[hidden],
 #quiz-mode-select[hidden],
 #quiz-question[hidden],
 #quiz-finished[hidden],
@@ -42,6 +43,31 @@ h1 {
 #quiz-mode-select {
   display: grid;
   gap: 0.5rem;
+}
+
+#progress-panel {
+  max-width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid #d5dce1;
+  background: #fff;
+}
+
+#progress-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+#progress-content table {
+  margin-bottom: 0.75rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+#progress-content th,
+#progress-content td {
+  padding: 0.25rem 0.5rem;
 }
 
 .quiz-mode-row {

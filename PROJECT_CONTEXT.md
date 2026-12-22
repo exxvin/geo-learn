@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: Stages 1-5 are complete, including persistence and spaced repetition for click, capital and flag quizzes.
+Status: Stages 1-6 are complete, including persistence, spaced repetition, high scores and the progress view.
 Last updated: 2026-12-22
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
@@ -76,11 +76,11 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 
 ### Stage 3 country quiz
 
-- Explore remains the default mode. `Start quiz` starts a random round of 10 unique selectable countries; `Exit quiz` returns to Explore and clears selection.
+- Explore remains the default mode. `Start quiz` opens the Learn/Review picker for Click, Capital and Flag; `Exit quiz` returns to Explore and clears selection.
 - Quiz state and round logic are pure functions in `src/core/quiz.js`; `src/ui/quizView.js` renders the prompt, feedback and controls.
 - Each question accepts one selectable-country click or a skip. Unsupported shapes do not consume the attempt. Correct answers add 1 point; wrong answers and skips add 0.
 - Answer feedback highlights the correct shape green and a wrong clicked shape red. Map names/tooltips are not shown during the quiz, and map clicks are ignored after answering.
-- Scores are in-memory for the round only. There is no persistence, spaced repetition or high score.
+- Per-type high scores are persisted for finished 10-question rounds. Short and exited rounds do not qualify; ties do not replace the saved best.
 
 ### Eligibility (missing data is excluded, never guessed)
 
@@ -124,12 +124,13 @@ Rules:
 ## 7. Scoring
 
 - The current country quiz awards 1 point per correct answer; a full round is scored out of 10.
-- Scores are not persisted and there are no high scores yet.
-- Planned for Stage 6: persisted high scores per quiz type, with only full 10-question rounds qualifying.
+- A best score is stored independently for `click`, `capital` and `flag` as `{ score: 0..10, date: "YYYY-MM-DD" }`.
+- Only a finished round with exactly 10 questions qualifies. A first score of 0 is saved; an existing best changes only when a higher score is earned.
+- The end screen shows the current best and marks a new best. The Progress panel summarizes each type's best and card distribution.
 
 ## 8. Persistence and recovery
 
-Storage key `geolearn:v1` holds `{ version: 1, cards: {...}, highScores: {...} }`. Stage 5 stores per-card Leitner state and preserves `highScores`; high-score behavior is planned for Stage 6.
+Storage key `geolearn:v1` holds `{ version: 1, cards: {...}, highScores: {...} }`. Stages 5-6 store per-card Leitner state and per-type high scores without changing the version.
 
 Load behaviour (`core/storage.js`, takes a storage-like object so tests can fake it):
 
@@ -141,7 +142,7 @@ Load behaviour (`core/storage.js`, takes a storage-like object so tests can fake
    2. Start fresh and show a warning. If the backup write fails, leave the corrupt original untouched and run in memory-only mode.
 5. **localStorage unavailable or full:** run in memory-only mode with a visible warning that progress will not be saved.
 
-Invalid card entries are dropped individually and reported; syntactically valid cards for currently unknown types or countries are retained. Stage 8 is planned to add last-good auto-restore, raw corrupted-data download, and a final error-handling pass.
+Invalid card and known-type high-score entries are dropped individually and included in one warning count; syntactically valid cards for currently unknown types or countries and unknown high-score keys are retained. Stage 8 is planned to add last-good auto-restore, raw corrupted-data download, and a final error-handling pass.
 
 ## 9. Structure
 
@@ -154,14 +155,14 @@ geo-learn/
   data-report.md                (generated)
   src/
     data/   (generated) countries.json, world.geo.json, overrides.json, SOURCES.md
-    core/   mapState.js, quiz.js, leitner.js, storage.js
-    ui/     map.js, infoPanel.js, quizView.js
+    core/   mapState.js, quiz.js, leitner.js, scoring.js, storage.js
+    ui/     map.js, infoPanel.js, quizView.js, progressView.js
     style.css
     main.js
   tests/    data.test.js, mapState.test.js, quiz.test.js, leitner.test.js, storage.test.js
 ```
 
-Planned files: `scoring.js` and `progressView.js` for Stage 6, and `README.md` for Stage 8.
+Planned file: `README.md` for Stage 8.
 
 ## 10. Tests (Vitest)
 
@@ -170,6 +171,7 @@ Planned files: `scoring.js` and `progressView.js` for Stage 6, and `README.md` f
 - `leitner`: first answer, promotion, reset, box 5 cap, due selection, per-type separation, date handling.
 - `quiz`: unique eligible questions, unique choice ids and display text, one correct answer, ineligible countries excluded, and short rounds when data is thin.
 - `storage`: missing, partial-invalid, corrupt, newer-version, unavailable, and full-storage cases using fake storage.
+- `scoring`: qualification, best-score replacement, and per-type independence.
 
 ## 11. Stages
 
@@ -180,7 +182,7 @@ Planned files: `scoring.js` and `progressView.js` for Stage 6, and `README.md` f
 | 3 | Click-the-country quiz, round logic, tests and UI | DONE |
 | 4 | Capital and flag multiple-choice quizzes on the shared engine | DONE |
 | 5 | Persistence and spaced repetition | DONE |
-| 6 | High scores and progress view | Planned |
+| 6 | High scores and progress view | DONE |
 | 7 | App-wide UI/UX refinement, including the Explore map clipping at the bottom | Planned |
 | 8 | README, error-handling pass, final check, last-good auto-restore, raw corrupted-data download | Planned |
 

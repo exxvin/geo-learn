@@ -86,6 +86,20 @@ export function getCardCounts(type, eligibleCountries, cards, today) {
   return { newCount, dueCount };
 }
 
+export function getBoxCounts(type, eligibleCountries, cards) {
+  assertQuizType(type);
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+  for (const country of eligibleCountries) {
+    const card = cards[cardKey(type, country.id)];
+    if (card && Number.isInteger(card.box) && card.box >= 1 && card.box <= 5) {
+      counts[card.box] += 1;
+    }
+  }
+
+  return counts;
+}
+
 export function selectTargets(type, mode, eligibleCountries, cards, today, rng = Math.random) {
   assertQuizType(type);
   parseDate(today);

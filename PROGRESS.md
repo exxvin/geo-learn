@@ -1,6 +1,6 @@
 # PROGRESS.md: Geo Learn
 
-Current state: **Stage 5 persistence and spaced repetition complete.**
+Current state: **Stage 6 high scores and progress view complete.**
 Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 
 ## Checklist
@@ -14,7 +14,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - [x] Stage 3: country-identification quiz, round logic, tests and quiz UI
 - [x] Stage 4: capital and flag multiple-choice quizzes on the shared engine (26 tests pass, Vite build OK)
 - [x] Stage 5: persistence and spaced repetition
-- [ ] Stage 6: high scores and progress view
+- [x] Stage 6: high scores and progress view
 - [ ] Stage 7: app-wide UI/UX refinement, including the Explore map clipping at the bottom
 - [ ] Stage 8: README, error-handling pass, final check, last-good auto-restore and raw corrupted-data download
 
@@ -37,6 +37,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-21 | Stage 2 map uses static local data, supports one selected country, and leaves unmatched shapes inert | No network requests or data changes |
 | 2026-12-21 | Stage 3 adds a 10-question click-the-country quiz with one attempt per question and in-memory scoring | Reuses the existing classified Leaflet map; quiz logic stays pure |
 | 2026-12-22 | Stage 4 adds capital and flag quizzes to the shared quiz flow, with region-aware unique choices and no map-shape eligibility requirement | Keep scoring and navigation consistent while using the full country dataset |
+| 2026-12-22 | Persist only a per-type best from finished ten-question rounds; summarize card boxes and due counts in a separate home-screen Progress panel | Keep progress visible without adding a history view |
 
 ## Stage 1 results
 
@@ -65,7 +66,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - Capital questions show four capital names. Flag questions show the target's local flag and four country names. Both modes share one-answer scoring, skip feedback, next/finish, replay and exit behavior with the click quiz.
 - Capital and flag quiz modes hide the map and info panel; exiting restores the map, clears selection and invalidates its size. Click quiz and Explore retain their map behavior.
 - Verification: all 26 Vitest tests pass, `npm run build` succeeds, and browser checks covered correct/wrong/skip, finish, replay, exit, restored map size and Explore selection/deselection in all three modes.
-- High scores and a progress view were not implemented in Stage 4 and are planned for Stage 6.
+- High scores and a progress view were not part of Stage 4; both were delivered in Stage 6.
 
 ## Stage 5 results
 
@@ -74,10 +75,17 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - The picker reports refreshed new/due counts, and replay selects a fresh round from current card state.
 - Verification: 39 Vitest tests pass and `npm run build` succeeds. Browser checks confirmed picker counts, disabled Review with no due cards, immediate save on answer/skip, updated Learn count after exiting early, due Review selection and disabled replay when no due cards remain.
 
+## Stage 6 results
+
+- Added pure per-type high-score qualification. Only finished ten-question rounds qualify; a first score of zero is retained and ties/lower scores do not replace a best.
+- High-score entries are validated with cards during storage load; invalid known entries are dropped and included in the storage warning count, while unknown keys are preserved.
+- The end screen shows the saved best and indicates a new best. The home-screen Progress panel summarizes best, learned/eligible, due, and box 1-5 counts for each type.
+- Verification: 44 Vitest tests pass and `npm run build` succeeds. Browser checks confirmed the three-row progress panel, button visibility while open/in the picker/in a quiz, its recalculated card breakdown, and a qualifying zero-score round saving and displaying a new best. Browser-test storage was restored afterward.
+
 ## Plan changes from v1
 
 - Stage estimates: 1 is now 45 min (was 30), 3 is 45 min (was 40), 4 is 55 min (was 40).
-- Persistence and spaced repetition moved into Stage 5; high scores and progress view are planned for Stage 6.
+- Stage 5 delivered persistence and spaced repetition; Stage 6 delivered high scores and the progress view.
 - Everything else is unchanged.
 
 ## Open risks

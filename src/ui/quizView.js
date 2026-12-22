@@ -13,6 +13,10 @@ export function renderQuizView(elements, view, countryLookup, onChoice) {
 
   if (view.finished) {
     elements.finalScore.textContent = `Score: ${view.score} / ${view.total}`;
+    elements.bestScore.hidden = view.bestScore === undefined;
+    elements.bestScore.textContent =
+      view.bestScore === undefined ? '' : `Best: ${view.bestScore} / 10`;
+    elements.newBest.hidden = !view.newBest;
     return;
   }
 
