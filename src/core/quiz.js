@@ -59,12 +59,16 @@ export function buildChoices(correctId, pool, mode, rng = Math.random) {
   return shuffle(choices, rng);
 }
 
-export function createRound(eligibleIds, size = 10, rng = Math.random) {
+export function createRound(eligibleIds, size = 10, rng = Math.random, targetIds = null) {
   const roundSize = Number.isInteger(size) ? Math.max(0, size) : 0;
-  const questions = shuffle([...new Set(eligibleIds)], rng).slice(0, roundSize);
+  const uniqueEligibleIds = [...new Set(eligibleIds)];
+  const questions = (targetIds
+    ? [...new Set(targetIds)].filter((id) => uniqueEligibleIds.includes(id))
+    : shuffle(uniqueEligibleIds, rng)
+  ).slice(0, roundSize);
   return {
     questions,
-    eligibleIds: [...new Set(eligibleIds)],
+    eligibleIds: uniqueEligibleIds,
     roundSize,
     index: 0,
     score: 0,
@@ -73,12 +77,12 @@ export function createRound(eligibleIds, size = 10, rng = Math.random) {
   };
 }
 
-export function createMultipleChoiceRound(pool, mode, size = 10, rng = Math.random) {
+export function createMultipleChoiceRound(pool, mode, size = 10, rng = Math.random, targetIds = null) {
   if (mode !== 'capital' && mode !== 'flag') {
     throw new TypeError(`Multiple-choice mode required; received: ${mode}`);
   }
 
-  const round = createRound(pool.map((country) => country.id), size, rng);
+  const round = createRound(pool.map((country) => country.id), size, rng, targetIds);
   return {
     ...round,
     mode,

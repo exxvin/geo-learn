@@ -40,9 +40,24 @@ h1 {
 }
 
 #quiz-mode-select {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.5rem;
+}
+
+.quiz-mode-row {
+  display: grid;
+  grid-template-columns: 5rem repeat(2, auto) auto minmax(5rem, 1fr) auto minmax(5rem, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#progress-warning:empty {
+  display: none;
+}
+
+#progress-warning {
+  margin: 0 0 0.75rem;
+  color: #793333;
 }
 
 #quiz-panel p {
@@ -122,6 +137,11 @@ button {
 }
 
 @media (max-width: 700px) {
+  .quiz-mode-row {
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+  }
+
   .map-layout {
     grid-template-columns: 1fr;
   }

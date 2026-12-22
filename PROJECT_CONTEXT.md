@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: plan v2 approved. Stages 1-4 are complete, including click, capital and flag quizzes.
+Status: Stages 1-5 are complete, including persistence and spaced repetition for click, capital and flag quizzes.
 Last updated: 2026-12-22
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
@@ -32,7 +32,7 @@ All three quiz modes use one round, scoring, answer, skip and navigation flow. C
 
 ### Sources and licences
 
-Licences confirmed in Stage 1. Details, fetch date and attribution text are in `src/data/SOURCES.md` (also summarised in the README in Stage 5).
+Licences confirmed in Stage 1. Details, fetch date and attribution text are in `src/data/SOURCES.md`. A README is planned for Stage 8.
 
 | Data | Source | Licence |
 |---|---|---|
@@ -64,7 +64,6 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 
 - `src/data/countries.json`: `{ id, cca2, name, capital, region, hasShape, hasFlag }`
 - `src/data/world.geo.json`: shapes with `properties: { id }` only (`id: null` for background shapes)
-- `src/data/lookalikes.json`: small, hand-edited list of near-identical flags (see section 5)
 - `data-report.md`: matching results, exclusions, warnings
 
 ### Stage 2 map
@@ -94,7 +93,7 @@ All 194 countries are considered for capital and flag eligibility, including the
 ## 5. Quiz generation
 
 - All of this is pure logic in `core/`, with an injectable `rng` so tests are deterministic.
-- A round is 10 questions of one type, chosen by the mode (section 6).
+- A round is up to 10 questions of one type, chosen by the Learn or Review study mode.
 - Round assembly rejects duplicate cards, so each target country appears at most once.
 - A capital or flag round draws up to 10 unique eligible countries. Each question has one correct choice and three distractors.
 - Distractors prefer the correct country's region, then use other regions as needed. Choice ids and displayed text are unique; options are shuffled.
@@ -118,7 +117,7 @@ Rules:
    - **Learn:** random unseen cards of that type, up to 10. If none remain, show "all learned" and point to Review.
    - **Review:** cards of that type with `due <= today`, oldest due first, up to 10. Never padded with new cards. If none are due, show "nothing due".
 4. **Types are independent.** `capital:BRA` and `flag:BRA` have separate boxes and due dates.
-5. The home screen shows, per type, how many are new and how many are due.
+5. The quiz picker shows, per type, how many are new and how many are due.
 6. Overdue cards are simply due. No penalty for missed days.
 7. Stored cards whose country or type is no longer eligible are ignored, not deleted.
 
@@ -126,41 +125,43 @@ Rules:
 
 - The current country quiz awards 1 point per correct answer; a full round is scored out of 10.
 - Scores are not persisted and there are no high scores yet.
-- Planned for later quiz types: best round per type, with only full 10-question rounds qualifying.
+- Planned for Stage 6: persisted high scores per quiz type, with only full 10-question rounds qualifying.
 
 ## 8. Persistence and recovery
 
-Storage key `geolearn:v1` holds `{ version: 1, cards: {...}, highScores: {...} }`.
+Storage key `geolearn:v1` holds `{ version: 1, cards: {...}, highScores: {...} }`. Stage 5 stores per-card Leitner state and preserves `highScores`; high-score behavior is planned for Stage 6.
 
 Load behaviour (`core/storage.js`, takes a storage-like object so tests can fake it):
 
 1. **Missing key:** start fresh.
 2. **Valid JSON, some invalid entries:** keep the valid ones, drop the bad ones, tell the user how many were dropped.
-3. **Valid JSON, newer `version` than the app knows:** do not touch it. Back it up, warn, run read-only.
+3. **Valid JSON, newer `version` than the app knows:** do not write to it; warn and run in memory-only mode.
 4. **Corrupt JSON:**
-   1. Copy the raw string to `geolearn:v1:corrupt-<timestamp>` before anything else. Keep the 2 most recent.
-   2. Try `geolearn:v1:lastgood`. This is a copy of the raw data written after each successful load.
-   3. If that works, restore it and tell the user up to one session of progress may be missing.
-   4. If it fails, start fresh and show a persistent message saying progress could not be recovered. The message includes a button to download the raw corrupted text. Nothing is silently discarded.
+   1. Copy the raw string to `geolearn:v1:corrupt-<timestamp>` before replacing it. Keep the 2 newest backups.
+   2. Start fresh and show a warning. If the backup write fails, leave the corrupt original untouched and run in memory-only mode.
 5. **localStorage unavailable or full:** run in memory-only mode with a visible warning that progress will not be saved.
+
+Invalid card entries are dropped individually and reported; syntactically valid cards for currently unknown types or countries are retained. Stage 8 is planned to add last-good auto-restore, raw corrupted-data download, and a final error-handling pass.
 
 ## 9. Structure
 
 ```
 geo-learn/
   index.html
-  PROJECT_CONTEXT.md   PROGRESS.md   README.md
+  PROJECT_CONTEXT.md   PROGRESS.md   (README.md planned for Stage 8)
   scripts/build-data.js
   data-raw/                     (downloaded sources, committed so the build works offline)
   data-report.md                (generated)
   src/
-    data/   (generated) countries.json, world.geo.json, overrides.json, lookalikes.json, SOURCES.md
-    core/   mapState.js, countries.js (load + eligibility), quiz.js, leitner.js, scoring.js, storage.js
-    ui/     map.js, infoPanel.js, quizView.js, progressView.js
+    data/   (generated) countries.json, world.geo.json, overrides.json, SOURCES.md
+    core/   mapState.js, quiz.js, leitner.js, storage.js
+    ui/     map.js, infoPanel.js, quizView.js
     style.css
     main.js
-  tests/    leitner, quiz, scoring, storage
+  tests/    data.test.js, mapState.test.js, quiz.test.js, leitner.test.js, storage.test.js
 ```
+
+Planned files: `scoring.js` and `progressView.js` for Stage 6, and `README.md` for Stage 8.
 
 ## 10. Tests (Vitest)
 
@@ -168,8 +169,7 @@ geo-learn/
 - `quiz` (Stage 3): unique eligible questions, answer/skip handling, scoring, progression, finish and replay.
 - `leitner`: first answer, promotion, reset, box 5 cap, due selection, per-type separation, date handling.
 - `quiz`: unique eligible questions, unique choice ids and display text, one correct answer, ineligible countries excluded, and short rounds when data is thin.
-- `scoring`: points, high-score rules.
-- `storage`: each load case in section 8 using a fake storage.
+- `storage`: missing, partial-invalid, corrupt, newer-version, unavailable, and full-storage cases using fake storage.
 
 ## 11. Stages
 
@@ -179,7 +179,10 @@ geo-learn/
 | 2 | Interactive map with country info panel | DONE |
 | 3 | Click-the-country quiz, round logic, tests and UI | DONE |
 | 4 | Capital and flag multiple-choice quizzes on the shared engine | DONE |
-| 5 | Persistence, spaced repetition, README, error handling pass and final check | Planned |
+| 5 | Persistence and spaced repetition | DONE |
+| 6 | High scores and progress view | Planned |
+| 7 | App-wide UI/UX refinement, including the Explore map clipping at the bottom | Planned |
+| 8 | README, error-handling pass, final check, last-good auto-restore, raw corrupted-data download | Planned |
 
 Each stage ends runnable, and I stop for approval before the next.
 

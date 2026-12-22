@@ -8,12 +8,37 @@
   <body>
     <main id="app">
       <h1>Geo Learn</h1>
+      <p id="progress-warning" role="alert"></p>
       <div class="quiz-controls">
         <button id="start-quiz" type="button">Start quiz</button>
         <section id="quiz-mode-select" aria-label="Choose a quiz" hidden>
-          <button type="button" data-quiz-mode="click">Click quiz</button>
-          <button type="button" data-quiz-mode="capital">Capital quiz</button>
-          <button type="button" data-quiz-mode="flag">Flag quiz</button>
+          <div class="quiz-mode-row">
+            <strong>Click</strong>
+            <span>New: <span id="click-new-count">0</span></span>
+            <span>Due: <span id="click-due-count">0</span></span>
+            <button type="button" data-quiz-type="click" data-study-mode="learn">Learn</button>
+            <span id="click-learn-status"></span>
+            <button type="button" data-quiz-type="click" data-study-mode="review">Review</button>
+            <span id="click-review-status"></span>
+          </div>
+          <div class="quiz-mode-row">
+            <strong>Capital</strong>
+            <span>New: <span id="capital-new-count">0</span></span>
+            <span>Due: <span id="capital-due-count">0</span></span>
+            <button type="button" data-quiz-type="capital" data-study-mode="learn">Learn</button>
+            <span id="capital-learn-status"></span>
+            <button type="button" data-quiz-type="capital" data-study-mode="review">Review</button>
+            <span id="capital-review-status"></span>
+          </div>
+          <div class="quiz-mode-row">
+            <strong>Flag</strong>
+            <span>New: <span id="flag-new-count">0</span></span>
+            <span>Due: <span id="flag-due-count">0</span></span>
+            <button type="button" data-quiz-type="flag" data-study-mode="learn">Learn</button>
+            <span id="flag-learn-status"></span>
+            <button type="button" data-quiz-type="flag" data-study-mode="review">Review</button>
+            <span id="flag-review-status"></span>
+          </div>
           <button id="quiz-cancel" type="button">Cancel</button>
         </section>
         <section id="quiz-panel" aria-live="polite" hidden>

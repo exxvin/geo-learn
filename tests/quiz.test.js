@@ -36,6 +36,15 @@ describe('country quiz rounds', () => {
     expect(round.status).toBe('question');
   });
 
+  it('keeps supplied target order while retaining the full click answer pool', () => {
+    const round = createRound(['FRA', 'NOR', 'ISL'], 10, () => 0, ['NOR', 'FRA']);
+    const answered = submitAnswer(round, 'ISL');
+
+    expect(round.questions).toEqual(['NOR', 'FRA']);
+    expect(answered.status).toBe('answered');
+    expect(answered.answer).toMatchObject({ clickedId: 'ISL', correctId: 'NOR', correct: false });
+  });
+
   it('awards one point for a correct answer and records the answered state', () => {
     const round = createRound(['FRA'], 1, () => 0);
     const answered = submitAnswer(round, 'FRA');
@@ -104,6 +113,16 @@ describe('country quiz rounds', () => {
       expect(round.choicesByQuestion).toHaveLength(10);
       expect(round.choicesByQuestion.every((choices) => choices.length === 4)).toBe(true);
       expect(shortRound.questions).toHaveLength(3);
+    });
+
+    it('keeps supplied target order and draws distractors from the full eligible pool', () => {
+      const round = createMultipleChoiceRound(choicePool, 'capital', 10, () => 0, ['DDD', 'AAA']);
+
+      expect(round.questions).toEqual(['DDD', 'AAA']);
+      expect(round.choicesByQuestion[0]).toHaveLength(4);
+      expect(round.choicesByQuestion[0].some(({ id }) => ['BBB', 'CCC', 'EEE'].includes(id))).toBe(
+        true,
+      );
     });
 
     it('builds four choices with unique ids and text, shuffled using the injected rng', () => {
