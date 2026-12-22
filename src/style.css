@@ -30,9 +30,19 @@ h1 {
 }
 
 #quiz-panel[hidden],
+#quiz-mode-select[hidden],
 #quiz-question[hidden],
-#quiz-finished[hidden] {
+#quiz-finished[hidden],
+#quiz-media[hidden],
+#quiz-choices[hidden],
+#map[hidden] {
   display: none;
+}
+
+#quiz-mode-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 #quiz-panel p {
@@ -41,6 +51,28 @@ h1 {
 
 .quiz-prompt {
   font-weight: 600;
+}
+
+.quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 600px;
+  margin-bottom: 0.75rem;
+}
+
+.quiz-choice {
+  text-align: left;
+}
+
+.quiz-choice-correct {
+  border-color: #28623e;
+  background: #b9e0c3;
+}
+
+.quiz-choice-wrong {
+  border-color: #793333;
+  background: #edc1c1;
 }
 
 .map-layout {

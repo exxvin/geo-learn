@@ -10,11 +10,19 @@
       <h1>Geo Learn</h1>
       <div class="quiz-controls">
         <button id="start-quiz" type="button">Start quiz</button>
+        <section id="quiz-mode-select" aria-label="Choose a quiz" hidden>
+          <button type="button" data-quiz-mode="click">Click quiz</button>
+          <button type="button" data-quiz-mode="capital">Capital quiz</button>
+          <button type="button" data-quiz-mode="flag">Flag quiz</button>
+          <button id="quiz-cancel" type="button">Cancel</button>
+        </section>
         <section id="quiz-panel" aria-live="polite" hidden>
           <div id="quiz-question">
             <p id="quiz-prompt" class="quiz-prompt"></p>
             <p id="quiz-progress"></p>
             <p id="quiz-score"></p>
+            <div id="quiz-media" hidden></div>
+            <div id="quiz-choices" class="quiz-choices" hidden></div>
             <p id="quiz-feedback" role="status"></p>
             <button id="quiz-skip" type="button">Skip</button>
             <button id="quiz-next" type="button" hidden>Next</button>

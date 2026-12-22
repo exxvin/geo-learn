@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: plan v2 approved. Stages 1, 2 and the Stage 3 country-identification quiz are complete.
-Last updated: 2026-12-21
+Status: plan v2 approved. Stages 1-4 are complete, including click, capital and flag quizzes.
+Last updated: 2026-12-22
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
 
@@ -20,13 +20,13 @@ Out: regions, adaptive difficulty, leaderboards, accounts, cloud sync.
 
 | Type | Prompt | Answer |
 |---|---|---|
-| `country` | "Click {country} on the map" | click a shape (no options) |
+| `click` | "Find: {country}" | click a map shape (no options) |
 | `capital` | "What is the capital of {country}?" | pick 1 of 4 capital names |
-| `flag` | "Which flag belongs to {country}?" | pick 1 of 4 flags |
+| `flag` | "Which country does this flag belong to?" | pick 1 of 4 country names |
 
 A "card" is one `(type, countryId)` pair, for example `capital:BRA`. Each type keeps its own history. Knowing a flag says nothing about knowing the capital.
 
-The current quiz UI implements the country-identification type only. Capital and flag quizzes remain planned.
+All three quiz modes use one round, scoring, answer, skip and navigation flow. Capital and flag quizzes use country ids for choices, with mode-specific display text.
 
 ## 4. Geographic data
 
@@ -81,26 +81,25 @@ Licences confirmed in Stage 1. Details, fetch date and attribution text are in `
 - Quiz state and round logic are pure functions in `src/core/quiz.js`; `src/ui/quizView.js` renders the prompt, feedback and controls.
 - Each question accepts one selectable-country click or a skip. Unsupported shapes do not consume the attempt. Correct answers add 1 point; wrong answers and skips add 0.
 - Answer feedback highlights the correct shape green and a wrong clicked shape red. Map names/tooltips are not shown during the quiz, and map clicks are ignored after answering.
-- Scores are in-memory for the round only. There is no persistence, spaced repetition, high score, or capital/flag quiz UI yet.
+- Scores are in-memory for the round only. There is no persistence, spaced repetition or high score.
 
 ### Eligibility (missing data is excluded, never guessed)
 
 - `country`: needs `hasShape`
-- `capital`: needs exactly one capital. Countries with 0 or several capitals are excluded and listed in the report (currently only South Africa). `shortcut: multi-capital countries are skipped, revisit if wanted.`
-- `flag`: needs `hasFlag`
+- `capital`: needs a non-empty capital string. South Africa is currently excluded because its capital is null.
+- `flag`: needs `hasFlag: true` and a matching local flag asset.
+
+All 194 countries are considered for capital and flag eligibility, including the 29 without map shapes. Current eligible counts are 193 for capital and 194 for flag.
 
 ## 5. Quiz generation
 
 - All of this is pure logic in `core/`, with an injectable `rng` so tests are deterministic.
 - A round is 10 questions of one type, chosen by the mode (section 6).
 - Round assembly rejects duplicate cards, so each target country appears at most once.
-- Options (`capital` and `flag`): 1 correct plus 3 distractors.
-  - Distractors come from eligible countries of the same type, preferring the same region and falling back to any region.
-  - Distractors must be distinct from the target and from each other by displayed text (capital name) or by id (flag).
-  - Flag distractors must not be listed as a lookalike of the target in `lookalikes.json`. Starter pairs: IDN/MCO, ROU/TCD, IRL/CIV, NLD/LUX.
-  - The correct answer appears exactly once.
-  - If fewer than 3 valid distractors exist, the question is skipped and the next card is drawn.
-- If not enough valid cards remain, the round is shorter, never padded with invalid questions.
+- A capital or flag round draws up to 10 unique eligible countries. Each question has one correct choice and three distractors.
+- Distractors prefer the correct country's region, then use other regions as needed. Choice ids and displayed text are unique; options are shuffled.
+- Capital choice text is the capital name; flag choice text is the country name. Flag images use the same local assets as the info panel.
+- The round is shorter when fewer than 10 eligible countries exist; choices use the available unique display texts if the pool is too small for four.
 
 ## 6. Spaced repetition (Leitner, per card)
 
@@ -168,7 +167,7 @@ geo-learn/
 - `data` (done in Stage 1): unique ids, shapes match `hasShape`, tricky countries matched, flag files exist.
 - `quiz` (Stage 3): unique eligible questions, answer/skip handling, scoring, progression, finish and replay.
 - `leitner`: first answer, promotion, reset, box 5 cap, due selection, per-type separation, date handling.
-- `quiz`: no duplicate cards in a round, options unique, correct answer exactly once, lookalike exclusion, ineligible countries excluded, short round when data is thin.
+- `quiz`: unique eligible questions, unique choice ids and display text, one correct answer, ineligible countries excluded, and short rounds when data is thin.
 - `scoring`: points, high-score rules.
 - `storage`: each load case in section 8 using a fake storage.
 
@@ -178,9 +177,9 @@ geo-learn/
 |---|---|---|
 | 1 | Scaffold, data build script, matching report, `SOURCES.md` | DONE |
 | 2 | Interactive map with country info panel | DONE |
-| 3 | Country-identification quiz, round logic, tests and UI | DONE |
-| 4 | Leitner modes, storage with recovery, tests, progress screen, styling | ~55 min |
-| 5 | README, error handling pass, final check | ~15 min |
+| 3 | Click-the-country quiz, round logic, tests and UI | DONE |
+| 4 | Capital and flag multiple-choice quizzes on the shared engine | DONE |
+| 5 | Persistence, spaced repetition, README, error handling pass and final check | Planned |
 
 Each stage ends runnable, and I stop for approval before the next.
 

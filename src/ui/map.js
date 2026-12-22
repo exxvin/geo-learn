@@ -127,5 +127,8 @@ export function createWorldMap(container, geoData, countries, onSelectionChange,
       layer.setStyle(featureStyle);
       onSelectionChange(null);
     },
+    invalidateSize() {
+      map.invalidateSize();
+    },
   };
 }

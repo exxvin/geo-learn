@@ -1,26 +1,102 @@
-export function createRound(eligibleIds, size = 10, rng = Math.random) {
-  const questions = [...new Set(eligibleIds)];
-  const roundSize = Number.isInteger(size) ? Math.max(0, size) : 0;
+const QUIZ_MODES = new Set(['click', 'capital', 'flag']);
 
-  for (let index = questions.length - 1; index > 0; index -= 1) {
+function shuffle(items, rng) {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(rng() * (index + 1));
-    [questions[index], questions[swapIndex]] = [questions[swapIndex], questions[index]];
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function getDisplayText(country, mode) {
+  return mode === 'capital' ? country.capital : country.name;
+}
+
+function assertQuizMode(mode) {
+  if (!QUIZ_MODES.has(mode)) throw new TypeError(`Unsupported quiz mode: ${mode}`);
+}
+
+export function getEligibleCountries(countries, mode, hasFlagAsset = () => true) {
+  assertQuizMode(mode);
+
+  if (mode === 'click') return countries.filter((country) => country.hasShape);
+  if (mode === 'capital') {
+    return countries.filter(
+      (country) => typeof country.capital === 'string' && country.capital.trim().length > 0,
+    );
+  }
+  return countries.filter(
+    (country) => country.hasFlag === true && hasFlagAsset(country.cca2),
+  );
+}
+
+export function buildChoices(correctId, pool, mode, rng = Math.random) {
+  if (mode !== 'capital' && mode !== 'flag') {
+    throw new TypeError(`Choices are not supported for quiz mode: ${mode}`);
   }
 
-  const round = questions.slice(0, roundSize);
+  const correctCountry = pool.find((country) => country.id === correctId);
+  if (!correctCountry) return [];
+
+  const correctText = getDisplayText(correctCountry, mode);
+  if (typeof correctText !== 'string' || !correctText.trim()) return [];
+
+  const otherCountries = pool.filter((country) => country.id !== correctId);
+  const sameRegion = otherCountries.filter((country) => country.region === correctCountry.region);
+  const otherRegions = otherCountries.filter((country) => country.region !== correctCountry.region);
+  const usedTexts = new Set([correctText]);
+  const choices = [{ id: correctCountry.id, text: correctText }];
+
+  for (const country of [...shuffle(sameRegion, rng), ...shuffle(otherRegions, rng)]) {
+    const text = getDisplayText(country, mode);
+    if (typeof text !== 'string' || !text.trim() || usedTexts.has(text)) continue;
+    usedTexts.add(text);
+    choices.push({ id: country.id, text });
+    if (choices.length === 4) break;
+  }
+
+  return shuffle(choices, rng);
+}
+
+export function createRound(eligibleIds, size = 10, rng = Math.random) {
+  const roundSize = Number.isInteger(size) ? Math.max(0, size) : 0;
+  const questions = shuffle([...new Set(eligibleIds)], rng).slice(0, roundSize);
   return {
-    questions: round,
+    questions,
     eligibleIds: [...new Set(eligibleIds)],
+    roundSize,
     index: 0,
     score: 0,
-    status: round.length ? 'question' : 'finished',
+    status: questions.length ? 'question' : 'finished',
     answer: null,
+  };
+}
+
+export function createMultipleChoiceRound(pool, mode, size = 10, rng = Math.random) {
+  if (mode !== 'capital' && mode !== 'flag') {
+    throw new TypeError(`Multiple-choice mode required; received: ${mode}`);
+  }
+
+  const round = createRound(pool.map((country) => country.id), size, rng);
+  return {
+    ...round,
+    mode,
+    pool,
+    choicesByQuestion: round.questions.map((id) => buildChoices(id, pool, mode, rng)),
   };
 }
 
 function answerQuestion(state, clickedId, skipped = false) {
   if (state.status !== 'question') return state;
-  if (!skipped && !state.eligibleIds.includes(clickedId)) return state;
+  if (
+    !skipped &&
+    !(state.mode && state.mode !== 'click'
+      ? state.choicesByQuestion[state.index].some((choice) => choice.id === clickedId)
+      : state.eligibleIds.includes(clickedId))
+  ) {
+    return state;
+  }
 
   const correctId = state.questions[state.index];
   const correct = !skipped && clickedId === correctId;
@@ -60,6 +136,13 @@ export function next(state) {
   };
 }
 
+export function playAgain(state, rng = Math.random) {
+  if (state.mode === 'capital' || state.mode === 'flag') {
+    return createMultipleChoiceRound(state.pool, state.mode, state.roundSize, rng);
+  }
+  return createRound(state.eligibleIds, state.roundSize, rng);
+}
+
 export function selectQuizView(state) {
   const finished = state.status === 'finished';
 
@@ -70,6 +153,8 @@ export function selectQuizView(state) {
     score: state.score,
     status: state.status,
     answer: state.answer,
+    mode: state.mode || 'click',
+    choices: finished ? [] : state.choicesByQuestion?.[state.index] || [],
     finished,
   };
 }

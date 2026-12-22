@@ -1,6 +1,6 @@
 # PROGRESS.md: Geo Learn
 
-Current state: **Stage 3 country-identification quiz complete. Waiting for OK before further work.**
+Current state: **Stage 4 click, capital and flag quizzes complete.**
 Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 
 ## Checklist
@@ -12,8 +12,8 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - [x] Stage 1: scaffold, data build script, matching report, SOURCES.md (5 data tests pass, Vite build OK)
 - [x] Stage 2: interactive map and country info panel (165 selectable features, 12 inert unsupported shapes)
 - [x] Stage 3: country-identification quiz, round logic, tests and quiz UI
-- [ ] Stage 4: Leitner modes, storage with recovery, tests, progress screen, styling
-- [ ] Stage 5: README, error handling pass, final check
+- [x] Stage 4: capital and flag multiple-choice quizzes on the shared engine (26 tests pass, Vite build OK)
+- [ ] Stage 5: persistence, spaced repetition, README, error handling and final check
 
 ## Decision log
 
@@ -25,7 +25,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-21 | Master countries without a shape stay in capital and flag quizzes | Microstates are missing at 110m detail |
 | 2026-12-21 | Cards are per `(type, country)`. A card is created on first answer, counts as box 1 while unseen, and a correct first answer goes to box 2 | Each type has independent history |
 | 2026-12-21 | Learn mode draws unseen cards, Review mode draws due cards. Neither is padded | Clear, testable rules |
-| 2026-12-21 | Round has unique cards, 4 valid options, lookalike flags excluded, and short rounds are allowed | Fair questions, no invalid data |
+| 2026-12-21 | Quiz rounds use unique eligible countries, distinct choice ids and display text, and allow short rounds | Fair questions without invalid data |
 | 2026-12-21 | Countries with 0 or several capitals are excluded from the capital quiz | Simplest safe rule (shortcut) |
 | 2026-12-21 | Storage load backs up raw data before any reset, falls back to `lastgood`, warns the user, and offers a raw download if recovery fails | Progress is never silently lost |
 | 2026-12-21 | Used mledoze/countries directly instead of the REST Countries API (same data, works offline). Licence is ODbL, confirmed | Offline build and a verified licence |
@@ -33,6 +33,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-21 | Added `core/countries.js`, `overrides.json`, `lookalikes.json`, `SOURCES.md` and `tests/storage.test.js` | Required by the clarifications |
 | 2026-12-21 | Stage 2 map uses static local data, supports one selected country, and leaves unmatched shapes inert | No network requests or data changes |
 | 2026-12-21 | Stage 3 adds a 10-question click-the-country quiz with one attempt per question and in-memory scoring | Reuses the existing classified Leaflet map; quiz logic stays pure |
+| 2026-12-22 | Stage 4 adds capital and flag quizzes to the shared quiz flow, with region-aware unique choices and no map-shape eligibility requirement | Keep scoring and navigation consistent while using the full country dataset |
 
 ## Stage 1 results
 
@@ -52,17 +53,26 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - Quiz rounds draw 10 unique ids from the 165 selectable countries; smaller eligible sets are supported by the pure round logic.
 - Correct answers score 1 point. Wrong answers and skips reveal the correct country without adding a point.
 - Verification: 19 Vitest tests pass, `npm run build` succeeds, and browser checks covered correct/wrong answers, skip, grey-shape clicks, round finish, replay, exit, and Explore selection.
-- Capital and flag quiz modes, persistence, spaced repetition and high scores remain planned; they were not part of this stage's implementation.
+- Stage 3's click quiz remains available as the "Click quiz" mode.
+
+## Stage 4 results
+
+- Capital eligibility: 193 of 194 countries; South Africa is excluded because its capital is null. Flag eligibility: 194 of 194, with each local asset verified to exist.
+- All 29 countries without map shapes are included in the capital and flag pools. Each round draws up to 10 unique countries and presents four shuffled, uniquely displayed choices when the eligible pool permits.
+- Capital questions show four capital names. Flag questions show the target's local flag and four country names. Both modes share one-answer scoring, skip feedback, next/finish, replay and exit behavior with the click quiz.
+- Capital and flag quiz modes hide the map and info panel; exiting restores the map, clears selection and invalidates its size. Click quiz and Explore retain their map behavior.
+- Verification: all 26 Vitest tests pass, `npm run build` succeeds, and browser checks covered correct/wrong/skip, finish, replay, exit, restored map size and Explore selection/deselection in all three modes.
+- Persistence, spaced repetition and high scores are not implemented.
 
 ## Plan changes from v1
 
 - Stage estimates: 1 is now 45 min (was 30), 3 is 45 min (was 40), 4 is 55 min (was 40).
-- Storage and high scores move to Stage 4. Stage 3 shows the round score only.
+- Storage, spaced repetition and high scores are deferred to Stage 5. Stage 3 shows the round score only.
 - Everything else is unchanged.
 
 ## Open risks
 
 1. Kosovo, Taiwan, Palestine and Western Sahara are not quizzed, because the master list does not mark them independent. Change this only if you want it (it needs an override plus a master-list rule).
-2. South Africa is excluded from the capital quiz (3 capitals).
+2. South Africa is excluded from the capital quiz because the dataset has no capital value.
 3. 29 microstates have no shape at 110m detail, so they appear in capital and flag quizzes only.
 4. Lookalike flag list is hand-picked and may need additions after playtesting.

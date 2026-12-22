@@ -2,6 +2,8 @@ const flagAssets = import.meta.glob('/node_modules/flag-icons/flags/4x3/*.svg', 
   import: 'default',
   query: '?url',
 });
+import { hasFlagAsset, loadFlagAsset } from './flagAssets.js';
+
 let renderGeneration = 0;
 
 export function renderInfoPanel(container, info, onDeselect) {
@@ -25,11 +27,8 @@ export function renderInfoPanel(container, info, onDeselect) {
   deselect.addEventListener('click', onDeselect);
   container.append(deselect);
 
-  const loadFlag = info.flagCode
-    ? flagAssets[`/node_modules/flag-icons/flags/4x3/${info.flagCode}.svg`]
-    : null;
-  if (loadFlag) {
-    loadFlag()
+  if (info.flagCode && hasFlagAsset(info.flagCode)) {
+    loadFlagAsset(info.flagCode)
       .then((flagAsset) => {
         if (generation !== renderGeneration || container.hidden) return;
         const flag = document.createElement('img');
