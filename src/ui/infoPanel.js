@@ -33,18 +33,31 @@ export function renderInfoPanel(container, info, onDeselect) {
   container.append(deselect);
 
   if (info.flagCode && hasFlagAsset(info.flagCode)) {
-    loadFlagAsset(info.flagCode)
+    Promise.resolve()
+      .then(() => loadFlagAsset(info.flagCode))
       .then((flagAsset) => {
         if (generation !== renderGeneration) return;
         const flag = document.createElement('img');
         flag.src = flagAsset;
         flag.alt = `${info.name} flag`;
         flag.className = 'country-flag';
-        flag.addEventListener('error', () => flag.remove(), { once: true });
+        flag.addEventListener(
+          'error',
+          () => {
+            if (generation !== renderGeneration) return;
+            flag.remove();
+            flagSlot.textContent = 'Flag unavailable';
+          },
+          { once: true },
+        );
         flagSlot.append(flag);
       })
       .catch((error) => {
         console.error(`Unable to load the ${info.name} flag.`, error);
+        if (generation !== renderGeneration) return;
+        flagSlot.textContent = 'Flag unavailable';
       });
+  } else {
+    flagSlot.textContent = 'Flag unavailable';
   }
 }

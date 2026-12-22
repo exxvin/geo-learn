@@ -1,7 +1,7 @@
 # PROGRESS.md: Geo Learn
 
-Current state: **Stage 7 UI/UX refinement implemented and awaiting approval.**
-Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
+Current state: **Stage 8 implemented and awaiting approval.**
+Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`, `npm run build`.
 
 ## Checklist
 
@@ -15,8 +15,9 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - [x] Stage 4: capital and flag multiple-choice quizzes on the shared engine (26 tests pass, Vite build OK)
 - [x] Stage 5: persistence and spaced repetition
 - [x] Stage 6: high scores and progress view
-- [x] Stage 7: app-wide UI/UX refinement, including OS theme support (implemented and awaiting approval; theme acceptance passed)
-- [ ] Stage 8: README, error-handling pass, final check, last-good auto-restore and raw corrupted-data download
+- [x] Stage 7: app-wide UI/UX refinement, including OS theme support (theme acceptance passed)
+- [x] Stage 8: README, flag load-error feedback, error-handling review and final check (implemented and awaiting approval)
+- [x] Stage 8 scope decision: last-good auto-restore and corrupted-data download dropped; `lookalikes.json` not built
 
 ## Decision log
 
@@ -33,7 +34,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-22 | Corrupt storage is backed up before reset; newer versions remain untouched, and storage failures switch to warned memory-only progress | Avoid overwriting unprotected data |
 | 2026-12-21 | Used mledoze/countries directly instead of the REST Countries API (same data, works offline). Licence is ODbL, confirmed | Offline build and a verified licence |
 | 2026-12-21 | Non-independent shapes (Greenland, Antarctica, etc.) are kept as inert background with `id: null` | Avoids holes in the map |
-| 2026-12-21 | Country data, overrides and source notes are present; `countries.js` and `lookalikes.json` are not part of the current implementation. Storage tests were added in Stage 5. | Keep this log aligned with actual files |
+| 2026-12-21 | Country data, overrides and source notes are present; `lookalikes.json` is not built. Storage tests were added in Stage 5. | Keep this log aligned with actual files |
 | 2026-12-21 | Stage 2 map uses static local data, supports one selected country, and leaves unmatched shapes inert | No network requests or data changes |
 | 2026-12-21 | Stage 3 adds a 10-question click-the-country quiz with one attempt per question and in-memory scoring | Reuses the existing classified Leaflet map; quiz logic stays pure |
 | 2026-12-22 | Stage 4 adds capital and flag quizzes to the shared quiz flow, with region-aware unique choices and no map-shape eligibility requirement | Keep scoring and navigation consistent while using the full country dataset |
@@ -41,6 +42,7 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 | 2026-12-22 | Stage 7 uses light/dark system themes through `prefers-color-scheme` without a toggle or saved preference, plus a persistent Explore/Quiz/Progress bar, stable map/info columns, centered quiz/progress cards, and responsive single-column layouts at 700px and below | Improve navigation and fit without changing core behavior or stored data |
 | 2026-12-22 | Stage 7 acceptance includes both themes on every screen/state and switching themes while selected, mid-question, and after answering; recheck 375px layout and contrast | Catch theme-specific state, contrast and responsive regressions |
 | 2026-12-22 | Fit world bounds with Leaflet `fitBounds`, `zoomSnap: 0.25` and `minZoom: 0`; observe map resizes and refit only when the user has not moved the map | Keep the full world visible without resetting user map movement |
+| 2026-12-22 | Stage 8 does not add last-good auto-restore or corrupted-data download; no `lookalikes.json` is built | Keep final scope limited to README, flag failure feedback and review |
 
 ## Stage 1 results
 
@@ -96,6 +98,14 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 - Contrast checks passed: minimum text contrast 5.52:1, country-border contrast 3.44:1, and focus-ring contrast 7.34:1. The dark country-border shade was adjusted from `#8796a8` to `#a8b7c8` to meet the 3:1 border target.
 - The 375px layout was rechecked with no horizontal scrolling. The original `geolearn:v1` value was restored after theme checks.
 
+## Stage 8 results
+
+- Added the README, including the Node.js requirements from installed package engines, commands, storage behavior, known limits, data sources, licences and required attribution.
+- Quiz and info-panel flag import or render failures now show the requested messages; stale quiz failures are ignored.
+- The error-handling review found that map startup assumes `ResizeObserver` and `matchMedia.addEventListener` are available; older browsers without them may fail initialization. This was reported, not changed. Last-good auto-restore and corrupted-data download were dropped; `lookalikes.json` is not built.
+- Verification: 44 tests passed, the production build and `git diff --check` passed, and browser checks confirmed a loaded Flag question and selected-country flag. Forced import/render failures showed the requested messages; an earlier question's delayed failure was ignored. The initially absent `geolearn:v1` value was restored to absent.
+- Stage 8 is implemented and awaiting approval.
+
 ## Plan changes from v1
 
 - Stage estimates: 1 is now 45 min (was 30), 3 is 45 min (was 40), 4 is 55 min (was 40).
@@ -107,4 +117,4 @@ Run it: `npm install`, `npm run build:data`, `npm test`, `npm run dev`.
 1. Kosovo, Taiwan, Palestine and Western Sahara are not quizzed, because the master list does not mark them independent. Change this only if you want it (it needs an override plus a master-list rule).
 2. South Africa is excluded from the capital quiz because the dataset has no capital value.
 3. 29 microstates have no shape at 110m detail, so they appear in capital and flag quizzes only.
-4. A hand-picked lookalike flag list is planned, but no `lookalikes.json` file exists yet.
+4. No hand-picked lookalike flag list is built; there is no `lookalikes.json`.

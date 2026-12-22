@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: Geo Learn design decisions
 
-Status: Stages 1-7 are implemented; Stage 7 is awaiting approval.
+Status: Stages 1-7 are implemented; Stage 8 is implemented and awaiting approval.
 Last updated: 2026-12-22
 
 Personal, single-user geography learning app (countries, capitals, flags). Local use only. Simplicity beats features.
@@ -8,7 +8,7 @@ Personal, single-user geography learning app (countries, capitals, flags). Local
 ## 1. Stack (unchanged)
 
 Vite + vanilla JavaScript (ES modules) + Leaflet + localStorage + Vitest. No backend.
-Main trade-off: progress lives in browser localStorage (no sync, lost if browser data is cleared). See section 8 for how we protect against loss.
+Main trade-off: progress lives in browser localStorage (no sync, lost if browser data is cleared). Corrupt data is backed up, but is not automatically restored.
 No map tiles are used. The map is country shapes only, so there is no tile provider or terms of service to worry about.
 
 ## 2. MVP scope (unchanged)
@@ -32,7 +32,7 @@ All three quiz modes use one round, scoring, answer, skip and navigation flow. C
 
 ### Sources and licences
 
-Licences confirmed in Stage 1. Details, fetch date and attribution text are in `src/data/SOURCES.md`. A README is planned for Stage 8.
+Licences confirmed in Stage 1. Details, fetch date and attribution text are in `src/data/SOURCES.md` and `README.md`.
 
 | Data | Source | Licence |
 |---|---|---|
@@ -142,14 +142,14 @@ Load behaviour (`core/storage.js`, takes a storage-like object so tests can fake
    2. Start fresh and show a warning. If the backup write fails, leave the corrupt original untouched and run in memory-only mode.
 5. **localStorage unavailable or full:** run in memory-only mode with a visible warning that progress will not be saved.
 
-Invalid card and known-type high-score entries are dropped individually and included in one warning count; syntactically valid cards for currently unknown types or countries and unknown high-score keys are retained. Stage 8 is planned to add last-good auto-restore, raw corrupted-data download, and a final error-handling pass.
+Invalid card and known-type high-score entries are dropped individually and included in one warning count; syntactically valid cards for currently unknown types or countries and unknown high-score keys are retained. Last-good auto-restore and raw corrupted-data download were considered for Stage 8 and dropped.
 
 ## 9. Structure
 
 ```
 geo-learn/
   index.html
-  PROJECT_CONTEXT.md   PROGRESS.md   (README.md planned for Stage 8)
+  PROJECT_CONTEXT.md   PROGRESS.md   README.md
   scripts/build-data.js
   data-raw/                     (downloaded sources, committed so the build works offline)
   data-report.md                (generated)
@@ -161,8 +161,6 @@ geo-learn/
     main.js
   tests/    data.test.js, mapState.test.js, quiz.test.js, leitner.test.js, storage.test.js
 ```
-
-Planned file: `README.md` for Stage 8.
 
 ## 10. Tests (Vitest)
 
@@ -183,8 +181,8 @@ Planned file: `README.md` for Stage 8.
 | 4 | Capital and flag multiple-choice quizzes on the shared engine | DONE |
 | 5 | Persistence and spaced repetition | DONE |
 | 6 | High scores and progress view | DONE |
-| 7 | App-wide UI/UX refinement, including the Explore map clipping at the bottom | Implemented; awaiting approval |
-| 8 | README, error-handling pass, final check, last-good auto-restore, raw corrupted-data download | Planned |
+| 7 | App-wide UI/UX refinement, including the Explore map clipping at the bottom | DONE |
+| 8 | README, flag load-error feedback, error-handling review and final check | Implemented; awaiting approval. Last-good auto-restore and corrupted-data download dropped |
 
 Each stage ends runnable, and I stop for approval before the next.
 
@@ -203,7 +201,16 @@ Each stage ends runnable, and I stop for approval before the next.
 - Stage 7 acceptance includes testing both OS themes on every screen and state, changing theme while a country is selected, during a question and after an answer, checking text/border/focus contrast, and rechecking the 375px layout.
 - Verification: all 44 tests and the production build pass. Browser checks covered 1440x900, 1280x720, 768x900 and 375x812, the requested quiz/navigation flows, map interactions and keyboard focus. Both themes were checked across screens and states, including in-place theme changes with selection, during a question, after an answer, and after map zoom/pan. Measured minimum contrast was 5.52:1 for text, 3.44:1 for map borders and 7.34:1 for focus rings. Storage was restored after testing.
 
-## 13. Skills
+## 13. Stage 8 final
+
+- Added the README, including the installed Node.js engine requirements, commands, storage behavior, known limits, data sources, licences and required attribution.
+- Flag import and image-render failures now produce visible messages in the quiz and country info panel; stale quiz-image failures are ignored.
+- The error-handling review noted that map startup assumes `ResizeObserver` and `matchMedia.addEventListener`; compatibility handling was not added.
+- Last-good auto-restore and corrupted-data download are dropped. No `lookalikes.json` file is built.
+- Verification: 44 tests passed, the production build and `git diff --check` passed; browser checks covered normal flags, forced import/render failures and stale failures. The initially absent `geolearn:v1` value was restored to absent.
+- Stage 8 is implemented and awaiting approval.
+
+## 14. Skills
 
 - ponytail (full) and i-have-adhd: active throughout.
 - ui-ux-pro-max: Stage 4 interface work.

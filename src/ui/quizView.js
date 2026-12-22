@@ -13,6 +13,8 @@ const STUDY_MODE_LABELS = {
   review: 'Review',
 };
 
+const FLAG_LOAD_ERROR = 'Flag could not load. Exit quiz to avoid a wrong answer.';
+
 function getContextLabel(view) {
   const type = TYPE_LABELS[view.mode] || 'Quiz';
   const studyMode = STUDY_MODE_LABELS[view.studyMode] || '';
@@ -54,17 +56,30 @@ export function renderQuizView(elements, view, countryLookup, onChoice) {
   const answered = view.status === 'answered';
   if (mode === 'flag' && country) {
     elements.media.hidden = false;
-    loadFlagAsset(country.cca2)
+    Promise.resolve()
+      .then(() => loadFlagAsset(country.cca2))
       .then((flagAsset) => {
         if (generation !== renderGeneration) return;
         const flag = document.createElement('img');
-        flag.src = flagAsset;
         flag.alt = `${country.name} flag`;
         flag.className = 'country-flag';
+        flag.addEventListener(
+          'error',
+          () => {
+            if (generation !== renderGeneration) return;
+            elements.feedback.textContent = FLAG_LOAD_ERROR;
+            elements.feedback.className = 'quiz-feedback quiz-feedback-wrong';
+          },
+          { once: true },
+        );
+        flag.src = flagAsset;
         elements.media.append(flag);
       })
       .catch((error) => {
+        if (generation !== renderGeneration) return;
         console.error(`Unable to load the ${country.name} flag.`, error);
+        elements.feedback.textContent = FLAG_LOAD_ERROR;
+        elements.feedback.className = 'quiz-feedback quiz-feedback-wrong';
       });
   }
 
